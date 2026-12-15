@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>결시 처리 도우미 (2026 부산)</title>
+<meta name="description" content="2026학년도 부산 중학교 학업성적관리 시행지침 기준 중학교 결시·부정행위·전입·귀국·장기결석 처리 도우미. 인정점 산출, 나이스 파일 읽기, 실전 예외 사례 검색, AI 규정 판독, 한글(hwpx)·워드(docx) 회의록 저장.">
+<meta name="theme-color" content="#1f6f54">
+<style>
+/* 조용한 업무 도구. 상태는 색+글자. 모바일 1단 / PC 2단 */
+:root{--bg:#f5f6f4;--card:#fff;--ink:#1d2420;--sub:#5d6761;--line:#dbe0dc;--accent:#1f6f54;--accent-ink:#fff;--soft:#e7f1ec;--warn-bg:#fff4d9;--warn-ink:#6d4b00;--chip:#eef2ef;--shadow:0 1px 2px rgba(20,30,25,.06)}
+@media (prefers-color-scheme:dark){:root{--bg:#141815;--card:#1d2320;--ink:#e8ede9;--sub:#a2ada6;--line:#323a35;--accent:#6fc7a4;--accent-ink:#0f1a15;--soft:#233a30;--warn-bg:#3a2f12;--warn-ink:#f3d58a;--chip:#252d28;--shadow:none}}
+:root[data-theme="dark"]{--bg:#141815;--card:#1d2320;--ink:#e8ede9;--sub:#a2ada6;--line:#323a35;--accent:#6fc7a4;--accent-ink:#0f1a15;--soft:#233a30;--warn-bg:#3a2f12;--warn-ink:#f3d58a;--chip:#252d28;--shadow:none}
+:root[data-theme="light"]{--bg:#f5f6f4;--card:#fff;--ink:#1d2420;--sub:#5d6761;--line:#dbe0dc;--accent:#1f6f54;--accent-ink:#fff;--soft:#e7f1ec;--warn-bg:#fff4d9;--warn-ink:#6d4b00;--chip:#eef2ef;--shadow:0 1px 2px rgba(20,30,25,.06)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+main{max-width:1280px;margin:0 auto;padding:14px 14px 80px}
+h1{font-size:1.3rem;margin:2px 0;letter-spacing:-.01em}
+h2{font-size:1.02rem;margin:0 0 8px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+header.top{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:baseline;justify-content:space-between}
+header.top p{margin:0;color:var(--sub);font-size:.82rem}
+.notice{background:var(--warn-bg);color:var(--warn-ink);border-radius:10px;padding:9px 12px;margin:10px 0;font-size:.84rem}
+.notice b{font-weight:700}
+nav{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;position:sticky;top:0;background:var(--bg);padding:8px 0 6px;z-index:5;border-bottom:1px solid var(--line);margin-bottom:4px}
+button,select,input,textarea{font:inherit;color:inherit}
+button{min-height:44px;border:1px solid var(--line);background:var(--card);border-radius:10px;cursor:pointer;padding:6px 10px;box-shadow:var(--shadow)}
+button:hover{border-color:var(--accent)}
+nav button{font-size:.82rem;padding:4px 2px;min-height:40px;line-height:1.15}
+nav button span{font-size:.75rem;opacity:.85}
+@media (max-width:430px){nav button{font-size:.72rem}nav button span{font-size:.68rem}}
+nav button[aria-selected="true"],.go{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:700}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin:10px 0;box-shadow:var(--shadow)}
+label{display:block;font-size:.85rem;color:var(--sub);margin:10px 0 3px}
+select,input,textarea{width:100%;min-height:44px;border:1px solid var(--line);border-radius:9px;background:var(--card);padding:8px 10px}
+textarea{min-height:78px;resize:vertical}
+input[type=file]{padding:6px;min-height:40px;font-size:.85rem}
+.go{width:100%;margin-top:14px}
+.who{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+input,select{min-width:0}
+dl{display:grid;grid-template-columns:5.2em 1fr;gap:6px 10px;margin:8px 0}dt{color:var(--sub);font-size:.85rem}dd{margin:0;white-space:pre-line}
+.headbtns{display:flex;gap:6px;flex:none}button.draft{width:100%;margin-top:6px;font-size:.9rem}
+.big{font-weight:700;color:var(--accent)}
+.warn{background:var(--warn-bg);color:var(--warn-ink);border-radius:8px;padding:8px 10px;font-size:.85rem;margin-top:8px}
+.row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}.row button{flex:1;font-size:.9rem}
+.hint{color:var(--sub);font-size:.85rem;margin:8px 0}
+.slot{border-top:1px dashed var(--line);padding-top:4px;margin-top:8px}
+.slot p{margin:6px 0 0;white-space:pre-line;overflow-wrap:anywhere}
+.slot p:empty{display:none}.slot p.ok{color:var(--accent);font-size:.84rem}
+.impres{border-top:1px dashed var(--line);padding:8px 0;overflow-wrap:anywhere}
+#impOut h3{font-size:.95rem;margin:14px 0 4px}
+textarea.tbl{min-height:150px;font:.8rem/1.6 ui-monospace,Menlo,Consolas,monospace;tab-size:6;overflow:auto}
+#manual>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--accent);font-size:.9rem}
+.subj{border-top:1px dashed var(--line);padding:8px 0}
+.subj summary{cursor:pointer;min-height:32px;color:var(--accent);font-size:.85rem}
+.item{padding:8px 0}
+.group{border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:12px}
+.group h3{font-size:.95rem;margin:0}
+.itemhead{display:flex;gap:8px;align-items:center;justify-content:space-between}.itemhead b{min-width:0}.itemhead button{flex:none;min-height:36px;font-size:.82rem;padding:2px 8px}
+.paper{background:#fff;color:#111;border:1px solid var(--line);border-radius:8px;padding:12px;margin-top:12px;font-size:.8rem;line-height:1.5}
+.paper table.wide{font-size:.6rem}.paper table.wide td{padding:2px;word-break:break-all}
+.paper h3{text-align:center;font-size:.95rem;margin:4px 0 10px}.paper p{margin:10px 0 4px;font-weight:700}
+.paper table{width:100%;border-collapse:collapse;table-layout:fixed}.paper td{border:1px solid #666;padding:3px 5px;vertical-align:top;white-space:pre-wrap}
+.paper td.h{background:#eee;font-weight:700}
+/* 사례 검색함 */
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}
+.chips button{min-height:34px;font-size:.8rem;padding:3px 10px;border-radius:999px;background:var(--chip);border-color:transparent}
+.chips button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);font-weight:700}
+.caseitem{border:1px solid var(--line);border-radius:10px;padding:0;margin:8px 0;background:var(--card)}
+.caseitem>summary{cursor:pointer;padding:10px 12px;min-height:44px;display:block}
+.caseitem>summary::marker{color:var(--accent)}
+.caseitem[open]>summary{border-bottom:1px solid var(--line)}
+.caseitem .casebody{padding:10px 12px}
+.caseitem .tagline{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+.tag{font-size:.72rem;background:var(--chip);color:var(--sub);border-radius:999px;padding:1px 8px}
+.caseitem h3{font-size:.98rem;margin:0 0 2px}
+.kv{display:grid;grid-template-columns:4.6em 1fr;gap:4px 8px;font-size:.86rem;margin:6px 0}
+.kv dt{color:var(--sub)}.kv dd{margin:0;white-space:pre-line}
+pre.out{white-space:pre-wrap;background:var(--chip);border-radius:9px;padding:10px;font:.86rem/1.6 inherit;margin:8px 0;border:1px solid var(--line)}
+/* PC 2단 */
+@media (min-width:960px){
+  .split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:16px;align-items:start}
+  .split>.colA,.split>.colB{min-width:0}
+  .split>.colB{position:sticky;top:60px;max-height:calc(100vh - 76px);overflow:auto;padding-right:2px}
+}
+@media (max-width:959px){
+  .split>.colB{position:static;max-height:none;overflow:visible}
+}
+</style>
+</head>
+<body>
+<main>
+<header class="top">
+<h1>결시 처리 도우미</h1>
+<p id="schoolLine">2026 부산 중학교 학업성적관리 시행지침 · 학교 규정: 불러오는 중</p>
+</header>
+<div class="notice" id="topNotice"></div>
+<nav role="tablist" aria-label="작업 선택">
+<button role="tab" data-tab="case" aria-selected="true">① 사안</button>
+<button role="tab" data-tab="calc" aria-selected="false">② 점수</button>
+<button role="tab" data-tab="doc" aria-selected="false">③ 회의록 <span id="cnt"></span></button>
+<button role="tab" data-tab="cases" aria-selected="false">④ 사례</button>
+<button role="tab" data-tab="rules" aria-selected="false">⑤ 규정</button>
+<button role="tab" data-tab="chk" aria-selected="false">확인</button>
+</nav>
+
+<section id="case">
+<div class="split">
+<div class="colA">
+<div class="card">
+<label for="type" style="margin-top:0">사안 종류</label>
+<select id="type"><option value="abs">결시·부정행위</option><option value="mi">전입·귀국·장기결석·위탁 (미이수 포함)</option></select>
+<div class="absOnly">
+<label for="kind">평가 종류</label>
+<select id="kind"><option value="exam">정기시험(지필)</option><option value="perf">수행평가</option><option value="listen">영어듣기평가</option></select>
+<div id="srcWrap">
+<label for="src">기준 점수</label>
+<select id="src"><option value="">이번 학기 다른 정기시험 점수가 있음</option><option value="prev">없음: 두 시험 모두 결시 → 이전 학기 점수</option></select>
+</div>
+<label for="cat">결시 구분</label>
+<select id="cat"></select>
+<label for="reason">상세 사유</label>
+<select id="reason"></select>
+<label for="detail">괄호에 적을 말 (선택)</label>
+<input id="detail" placeholder="예: 독감, 장염" autocomplete="off">
+</div>
+<div class="who">
+<div><label for="grade">학년</label><select id="grade"><option>1</option><option>2</option><option>3</option></select></div>
+<div><label for="cls">반</label><input id="cls" type="number" inputmode="numeric" min="1"></div>
+<div><label for="num">번호</label><input id="num" type="number" inputmode="numeric" min="1"></div>
+</div>
+<label for="sname">학생 이름</label>
+<input id="sname" autocomplete="off">
+<label for="day" id="dayLab">결시(발생) 날짜</label>
+<input id="day" type="date">
+<div class="absOnly">
+<label for="evname">평가 이름 (회의록에서 묶는 기준)</label>
+<input id="evname" placeholder="예: 2학기 기말고사">
+<label for="subj">결시 과목 (여러 과목은 쉼표로)</label>
+<input id="subj" placeholder="예: 국어, 과학">
+</div>
+<div class="miOnly" hidden>
+<label for="sit">어떤 상황인가요?</label>
+<select id="sit"></select>
+<div id="hoursBox">
+<label for="area">교과(군) (미이수 판단, 과목마다 한 번씩)</label>
+<select id="area"></select>
+<label for="std">교과(군) 3개년 기준 시수 (총론에서 확인)</label>
+<input id="std" type="number" inputmode="numeric">
+<label for="h1" id="h1Lab">전출교에서 이수한 시수</label>
+<input id="h1" type="number" inputmode="numeric" min="0">
+<label for="h2">우리 학교에서 이수 가능한 시수</label>
+<input id="h2" type="number" inputmode="numeric" min="0">
+<label for="cut">미이수 기준 (%) · 학교 규정 확인</label>
+<input id="cut" type="number" inputmode="numeric" value="80">
+<label for="way">보충학습 방법 (학생·보호자 희망 고려)</label>
+<select id="way"><option>희망 확인 전</option><option>교내 보충학습과정</option><option>한국교육개발원 중학교 온라인 수업(교육청 주관)</option></select>
+</div>
+<div id="daysBox">
+<label for="dTot" id="dTotLab">학년 수업일수</label>
+<input id="dTot" type="number" inputmode="numeric" value="190">
+<label for="dVal" id="dValLab">출석일수 (선택)</label>
+<input id="dVal" type="number" inputmode="numeric" min="0">
+</div>
+</div>
+<p class="warn" id="editNote" hidden></p>
+<button class="go" id="btnCase">처리 방법 확인</button>
+<button id="btnCancel" style="width:100%;margin-top:8px" hidden>수정 취소</button>
+</div>
+<p class="hint">확인할 때마다 결과가 오른쪽(휴대폰은 아래)에 쌓여서 서로 비교할 수 있어요.</p>
+</div>
+<div class="colB"><div id="results"></div></div>
+</div>
+</section>
+
+<section id="calc" hidden>
+<div class="split">
+<div class="colA">
+<div class="card">
+<h2>시험 파일 올리기</h2>
+<p class="hint" style="margin-top:0">나이스에서 받은 파일을 해당 칸에 올리면 끝이에요. 있는 것만 올리면 되고, 반별 파일은 한 번에 여러 개 선택하세요. 파일은 이 기기 안에서만 읽고, 점수는 이 브라우저에 저장돼요.</p>
+<label for="impMissed">학생이 결시한 시험</label>
+<select id="impMissed"><option value="fin">이번 학기 기말고사</option><option value="mid">이번 학기 중간고사</option></select>
+<div id="slots"></div>
+<label for="impGrade">학년 (보통은 그대로)</label>
+<select id="impGrade"><option value="">파일에서 자동</option><option value="1">1학년</option><option value="2">2학년</option><option value="3">3학년</option></select>
+<label for="dropZero" style="display:flex;gap:8px;align-items:center;color:var(--ink);font-size:.88rem;margin-top:12px">
+<input type="checkbox" id="dropZero" style="width:20px;height:20px;min-height:0;flex:none">
+<span>0점도 평균에서 빼기 (결시를 0점으로 입력한 파일 방어)</span>
+</label>
+<p class="hint">결시 표기(결·미응시·병결·공결·인정결·미인정·-)는 숫자로 읽지 않고 자동으로 평균에서 빼요.</p>
+<div id="impOut"></div>
+</div>
+<details id="manual"><summary>직접 넣기·검산 (파일이 없을 때만)</summary>
+<div class="card">
+<h2>점수표 확인·직접 넣기</h2>
+<p class="hint" style="margin-top:0">엑셀에서 제목 줄까지 복사해 붙여 넣으세요. 이 기기 브라우저에만 저장됩니다.</p>
+<button id="btnSample" style="width:100%">가상 점수 채우기 (연습용)</button>
+<label for="baseName">기준고사 이름</label><input id="baseName" placeholder="예: 2학기 중간고사">
+<label for="tStu">학생별 기준고사 점수 (학번, 이름, 과목들)</label><textarea id="tStu" class="tbl" wrap="off"></textarea>
+<label for="tSub">과목 정보 (학년, 과목, 결시평균, 결시최하점, 기준평균, 만점)</label><textarea id="tSub" class="tbl" wrap="off"></textarea>
+<details class="subj" id="prevBox"><summary>이전 학기 점수 (두 시험 모두 결시한 학생용)</summary>
+<label for="pm">우리 학교 기준 (의결 후 확정)</label>
+<select id="pm"><option value="avg">이전 학기 중간·기말 평균</option><option value="mid">이전 학기 중간</option><option value="fin">이전 학기 기말</option><option value="same">결시한 시험과 같은 회차</option></select>
+<label for="tPm">이전 학기 중간 점수 (지금 학번, 이름, 과목들)</label><textarea id="tPm" class="tbl" wrap="off"></textarea>
+<label for="tPf">이전 학기 기말 점수 (지금 학번, 이름, 과목들)</label><textarea id="tPf" class="tbl" wrap="off"></textarea>
+<label for="tPa">이전 학기 과목 평균 (지금 학년, 과목, 중간평균, 기말평균)</label><textarea id="tPa" class="tbl" wrap="off"></textarea>
+</details>
+<button class="go" id="btnData">점수표 적용</button>
+<p class="hint" id="dataMsg" role="status"></p>
+</div>
+<h2>직접 검산</h2>
+<div class="card">
+<label for="method">산출 방법</label>
+<select id="method">
+<option value="a">일반결시: 다른 정기시험 점수가 있음 ([별표3] 2.가, 학교 규정)</option>
+<option value="b">모두결시: 이전 학기 같은 교과 점수 (학교 규정)</option>
+<option value="c">참고: 결시 과목의 수행평가 점수 ([별표3] 2.나)</option>
+<option value="d">참고: 응시한 다른 과목 평균 ([별표3] 2.다)</option>
+<option value="e">미인정: 학년 최하점의 차하점</option>
+</select>
+<div id="fields"></div>
+<button class="go" id="btnCalc">검산하기</button>
+</div>
+<p class="hint">최종 점수는 나이스 산출값과 대조하세요.</p>
+</details>
+</div>
+<div class="colB"><div id="calcOut"></div></div>
+</div>
+</section>
+
+<section id="doc" hidden>
+<div class="split">
+<div class="colA">
+<div class="card">
+<h2>회의 정보</h2>
+<label for="mTitle">회의 이름</label><input id="mTitle" value="학업성적관리위원회">
+<label for="mDate">일시</label><input id="mDate" type="datetime-local">
+<label for="mPlace">장소</label><input id="mPlace">
+<label for="mTotal">위원 수 (재적 / 참석)</label>
+<div class="row" style="margin-top:0;flex-wrap:nowrap"><input id="mTotal" type="number" inputmode="numeric" aria-label="재적 위원 수"><input id="mHere" type="number" inputmode="numeric" aria-label="참석 위원 수"></div>
+</div>
+<div class="card" id="agendaCard"><h2>담은 안건</h2>
+<label for="mode" style="margin-top:0">안건 묶는 방식</label>
+<select id="mode"><option value="subject">교과별 인정점표 (작년 양식)</option><option value="exam">평가별: 시험마다 학생 명단표</option><option value="student">학생별: 한 학생의 결시를 한 안건에</option></select>
+<div id="agenda"></div></div>
+</div>
+<div class="colB">
+<div class="card" id="docCard">
+<h2>회의록</h2>
+<label for="docKind" style="margin-top:0">어떤 문서를 만들까요?</label>
+<select id="docKind"><option value="pre">회의 전: 안건지 (협의·결과 빈칸)</option><option value="min">회의 후: 회의록 (결재에 첨부)</option></select>
+<button class="go" id="btnDoc">미리보기 만들기</button>
+<div id="docBox" hidden>
+<div class="paper" id="paper"></div>
+<button class="go" id="btnSave">한글 파일 저장 (.hwpx)</button>
+<button class="go" id="btnDocx" style="background:var(--card);color:var(--ink)">워드 파일 저장 (.docx)</button>
+<button class="go" id="btnCopy" style="background:var(--card);color:var(--ink)">글만 복사</button>
+<p class="hint" id="copyMsg" role="status"></p>
+<p class="hint">.hwpx는 한글에서 바로 열립니다. 인쇄는 연 파일에서 Ctrl+P.</p>
+</div>
+</div>
+<div class="card"><button id="btnClear" style="width:100%">저장된 학생 정보 모두 지우기</button></div>
+</div>
+</div>
+</section>
+
+<section id="cases" hidden>
+<div class="split">
+<div class="colA">
+<div class="card">
+<h2>실전 예외 사례 검색함</h2>
+<p class="hint" style="margin-top:0">평가 담당자들이 자주 묻는 사례 <b id="caseTotal">0</b>건. 단어 하나로 찾으세요. (예: <i>복통, 학폭, 귀국, 재시험, 0점</i>)</p>
+<input id="caseQ" placeholder="상황을 그대로 써도 찾아요. 예: 시험 중에 배아파서 조퇴했어요" autocomplete="off">
+<div class="chips" id="caseTags"></div>
+<p class="hint" id="caseCount" role="status"></p>
+<div id="caseList"></div>
+</div>
+</div>
+<div class="colB">
+<div class="card" id="aiCard">
+<h2>AI 규정 판독기</h2>
+<p class="hint" style="margin-top:0">돌발 사안을 그대로 붙여 넣으면 2026 부산 지침 + 우리 학교 규정 기준으로 5줄 판독을 받아요.</p>
+<label for="aiKey">Gemini API 키 (선택 · 이 기기에만 저장)</label>
+<input id="aiKey" type="password" autocomplete="off" placeholder="AIza... (없으면 프롬프트 복사로 진행)">
+<div class="row" style="margin-top:6px">
+<button id="btnKeySave" style="font-size:.85rem">키 저장</button>
+<button id="btnKeyClear" style="font-size:.85rem">키 삭제</button>
+</div>
+<label for="aiQ">사안 (복붙)</label>
+<textarea id="aiQ" style="min-height:120px" placeholder="예: 2학년 3반 학생이 기말고사 과학 시험 중에 복통으로 조퇴했는데 다음날 병원 진단서를 냈어요. 인정점은 어떻게 하나요?"></textarea>
+<button class="go" id="btnAi">AI에게 판독 요청</button>
+<button class="go" id="btnPrompt" style="background:var(--card);color:var(--ink)">원클릭 질문 프롬프트 복사 (키 없이 클로드·제미나이에 붙여넣기)</button>
+<p class="hint" id="aiMsg" role="status"></p>
+<div id="aiOut"></div>
+</div>
+<div class="card">
+<h2>내 사례 추가</h2>
+<p class="hint" style="margin-top:0">여기서 추가한 사례는 이 기기에만 저장돼요. 내보내기로 파일을 만들어 두면 앱 전체 사례에 넣을 수 있어요.</p>
+<label for="ncTitle">제목</label><input id="ncTitle" placeholder="예: 시험 중 휴대폰 진동으로 적발">
+<label for="ncTags">태그 (쉼표)</label><input id="ncTags" placeholder="예: 부정행위, 휴대폰">
+<label for="ncKeywords">비슷한 표현·은어 (쉼표)</label><input id="ncKeywords" placeholder="예: 핸드폰, 벨소리, 소지">
+<label for="ncSituation">상황</label><textarea id="ncSituation" style="min-height:64px"></textarea>
+<label for="ncAction">처리</label><textarea id="ncAction" style="min-height:64px"></textarea>
+<label for="ncRate">인정점·비율</label><input id="ncRate" placeholder="예: 차하점, 80%">
+<label for="ncDocs">서류</label><input id="ncDocs">
+<label for="ncBasis">근거</label><input id="ncBasis" placeholder="예: 지침 [별표3] 1. 11호">
+<label for="ncCaution">주의</label><input id="ncCaution">
+<div class="row">
+<button id="btnAddCase">사례 추가</button>
+<button id="btnExportCases">내 사례 내보내기</button>
+</div>
+<p class="hint" id="ncMsg" role="status"></p>
+</div>
+</div>
+</div>
+</section>
+
+<section id="rules" hidden>
+<div class="split">
+<div class="colA">
+<div class="card">
+<h2>우리 학교 규정</h2>
+<p class="hint" style="margin-top:0">지금은 <b>A중학교 2025 학업성적관리규정(안)</b>을 기본값으로 쓰고 있어요. 주례중 규정이 확정되면 아래 값을 바꾸고 <b>적용</b>을 누르세요. JSON은 그대로 보관·복원할 수 있어요.</p>
+<textarea id="ruleJson" style="min-height:340px;font:.8rem/1.6 ui-monospace,Menlo,Consolas,monospace"></textarea>
+<div class="row">
+<button id="btnRuleApply">적용</button>
+<button id="btnRuleExport">파일로 내보내기</button>
+</div>
+<div class="row">
+<button id="btnRuleImport">파일 불러오기</button>
+<button id="btnRuleReset">기본값으로</button>
+</div>
+<input type="file" id="ruleFile" accept=".json,application/json" hidden>
+<p class="hint" id="ruleMsg" role="status"></p>
+</div>
+</div>
+<div class="colB">
+<div class="card">
+<h2>2026 부산 지침에서 확인한 기준</h2>
+<div class="kv">
+<dt>근거</dt><dd>교육부훈령 제555호(2026.2.12.) · 부산광역시교육청 2026학년도 중학교 학업성적관리 시행지침(2026.2.25. 등록, 2026.3.10. 수정본)</dd>
+<dt>용어</dt><dd>정기시험(중간·기말 등 일제식 정기고사) / 수행평가</dd>
+<dt>비율</dt><dd>100% 천재지변·법정감염병·공적의무·학교장 허가(대회·훈련·교외체험학습·등교중지)·경조사·학폭 피해 보호조치·투표·의정활동 / 80% 질병·기타 / 미인정은 학년 최하점 차하점(-1) / 그 외 학교장 결정</dd>
+<dt>산출</dt><dd>응시고사 점수 × 결시고사 과목평균(순수응시생) ÷ 응시고사 과목평균(순수응시생) × 비율, 소수 셋째 자리 반올림, 교과 최고점 초과 금지</dd>
+<dt>주의</dt><dd>정기시험 기간 교외체험학습은 허가하지 않는 것이 원칙 / 수행평가 AI 도구 활용 유의사항 안내 / 부정행위 처리 절차는 학업성적관리규정에 마련</dd>
+</div>
+<p class="hint">원문: <a href="https://www.pen.go.kr/dep07/na/ntt/selectNttInfo.do?mi=31533&nttSn=1164293" target="_blank" rel="noopener">부산광역시교육청 중등교육과 자료실</a></p>
+</div>
+<div class="card">
+<h2>이 앱이 저장하는 것</h2>
+<p class="hint" style="margin-top:0">학생 이름·점수·안건은 이 기기 브라우저(localStorage)에만 저장되고 어디로도 보내지 않아요. AI 판독을 쓸 때만 입력한 사안 문장이 Gemini로 전송돼요(키를 넣은 경우). 파일 저장은 이 기기에 바로 내려받아요.</p>
+<button id="btnWipe" style="width:100%">이 기기에 저장된 모든 값 지우기</button>
+</div>
+</div>
+</div>
+</section>
+
+<section id="chk" hidden>
+<div class="split">
+<div class="colA"><div id="chkList"></div></div>
+<div class="colB"><div id="chkSide"></div></div>
+</div>
+</section>
+</main>
+<script src="hwpx-base.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
