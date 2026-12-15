@@ -429,7 +429,7 @@ $("btnCancel").onclick=endEdit;
 $("btnCase").onclick=()=>{
   if($("type").value==="mi"){checkMi();return}
   const r=flat[$("reason").value],kind=$("kind").value,x=judge(r,kind==="listen"?"perf":kind);
-  x.kind=kind==="exam"?"정기시험":"수행평가";if(kind==="listen")x.listen=true;if(kind==="exam"&&$("src").value==="prev")x.prev=true;x.grade=$("grade").value;x.subj=$("subj").value.trim();
+  x.kind=kind==="exam"?"정기시험":"수행평가";if(kind==="listen")x.listen=true;if(kind==="exam"&&$("src").value==="prev")x.prev=true;if(kind==="exam"&&$("src").value==="none_all"){x.noneAll=true;x.rate+=" · 기준점수 없음(모두결시)";x.rev="필요 (모두결시 산출 방식·기준 확인)";x.warns.push("이전 학기·다른 시험 모두 성적이 없는 경우입니다. 미인정결 차하점은 기준점수로 쓰지 않으며, 지침 [별표3] 2.의 ① 수행평가 석차, ② 해당 과목 수행평가 점수, ③ 응시한 나머지 과목 정기시험 평균 중 학교 규정 순서대로 산출(없으면 위원회 심의)합니다.")}x.grade=$("grade").value;x.subj=$("subj").value.trim();
   x.cls=$("cls").value.trim();x.num=$("num").value.trim();x.sname=$("sname").value.trim();x.day=$("day").value;x.ev=$("evname").value.trim();
   const ri=Number($("reason").value);
   x.cat=CATS[$("cat").value][1];x.short=SHORT[ri];x.detail=$("detail").value.trim();x.ratio=ratioOf(r.rate);if(r.cheat)x.ratio="min";
