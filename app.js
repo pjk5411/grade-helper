@@ -1608,6 +1608,7 @@ const isAbsentMark=v=>{
 
 /* ---------- 진입 ---------- */
 window.CASES_READY=()=>{if(!loadCases.started){loadCases.started=true;loadCases()}};
+setTimeout(()=>window.CASES_READY(),50);
 if($("caseQ")){$("caseQ").addEventListener("input",renderCases);$("caseQ").addEventListener("search",renderCases)}
 window.RULES_READY=()=>renderRules();
 loadCases.started=false;
